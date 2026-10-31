@@ -1,18 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
+import { ensureBuilt, root } from "../helpers/build.js";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const run = (args: string[]): string =>
   execFileSync(process.execPath, args, { cwd: root, encoding: "utf8" }).trim();
 
 describe("built package", () => {
   beforeAll(() => {
-    if (!existsSync(join(root, "dist", "index.cjs"))) {
-      execFileSync("npm", ["run", "build"], { cwd: root, stdio: "ignore" });
-    }
+    ensureBuilt();
   }, 120_000);
 
   const expected = [
