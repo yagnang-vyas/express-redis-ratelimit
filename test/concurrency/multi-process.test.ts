@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { beforeAll, expect, it } from "vitest";
 import type { Policy } from "../../src/index.js";
 import { ensureBuilt, root } from "../helpers/build.js";
@@ -46,21 +47,29 @@ const policies: Policy[] = [
 
 describeRedis("multiple processes share one limit", (url) => {
   const prefix = newPrefix();
+  const probe = connect(url);
+  cleanupAfterAll(prefix, probe);
   beforeAll(() => {
     ensureBuilt();
-    cleanupAfterAll(prefix, connect(url));
   }, 120_000);
 
   it.each(policies)("$algorithm: 4 processes x 100 requests admit exactly 50", async (policy) => {
+    const windowIndex = async (): Promise<number> => {
+      const [s] = await probe.time();
+      return Math.floor(Number(s) / (policy.windowMs / 1000));
+    };
     for (let rep = 0; rep < 3; rep++) {
-      const key = `proc-${policy.algorithm}-${rep}-${Date.now()}`;
-      const counts = await Promise.all(
-        Array.from({ length: 4 }, () => run({ url, prefix, key, policy, requests: 100 })),
-      );
-      expect(
-        counts.reduce((a, b) => a + b, 0),
-        `repetition ${rep}`,
-      ).toBe(50);
+      // Aligned algorithms see a fresh window if a boundary passes mid-run; redo on a new key.
+      let admitted: number | undefined;
+      for (let attempt = 0; attempt < 5 && admitted === undefined; attempt++) {
+        const key = `proc-${policy.algorithm}-${rep}-${attempt}-${randomUUID()}`;
+        const before = await windowIndex();
+        const counts = await Promise.all(
+          Array.from({ length: 4 }, () => run({ url, prefix, key, policy, requests: 100 })),
+        );
+        if ((await windowIndex()) === before) admitted = counts.reduce((a, b) => a + b, 0);
+      }
+      expect(admitted, `repetition ${rep}`).toBe(50);
     }
   });
 });

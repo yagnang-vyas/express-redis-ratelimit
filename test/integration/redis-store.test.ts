@@ -120,28 +120,37 @@ describeRedis("RedisStore", (url) => {
   });
 
   describe("expiry", () => {
+    // [policy, upper bound of the TTL in ms]. Windows are generous so a slow, loaded machine
+    // cannot let the key expire between the call and the PTTL.
     const short: [Policy, number][] = [
-      [{ algorithm: "fixed-window", limit: 3, windowMs: 400 }, 400],
-      [{ algorithm: "sliding-log", limit: 3, windowMs: 300 }, 300],
-      [{ algorithm: "sliding-window", limit: 3, windowMs: 200 }, 400],
-      [{ algorithm: "gcra", limit: 10, windowMs: 1000, burst: 3 }, 100],
+      [{ algorithm: "fixed-window", limit: 3, windowMs: 1000 }, 1000],
+      [{ algorithm: "sliding-log", limit: 3, windowMs: 600 }, 600],
+      [{ algorithm: "sliding-window", limit: 3, windowMs: 500 }, 1000],
+      [{ algorithm: "gcra", limit: 2, windowMs: 2000, burst: 2 }, 1000],
     ];
 
     it.each(short)("%j sets a TTL and the idle key disappears", async (p, maxTtl) => {
-      const k = key();
+      let k = key();
+      let first = await store.consume(k, p, 1);
+      // A fixed window's TTL is the time left in an aligned window, which can be tiny. Start
+      // from a key that was created early enough in its window.
+      for (let i = 0; p.algorithm === "fixed-window" && first.resetMs < 600 && i < 50; i++) {
+        k = key();
+        first = await store.consume(k, p, 1);
+      }
       const redisKey = `${prefix}${p.algorithm}:${k}`;
-      await store.consume(k, p, 1);
       const ttl = await redis.pttl(redisKey);
       expect(ttl).toBeGreaterThan(0);
       expect(ttl).toBeLessThanOrEqual(maxTtl);
-      await sleep(maxTtl + 150);
+      await sleep(maxTtl + 200);
       expect(await redis.exists(redisKey)).toBe(0);
     });
 
-    it("a denied request creates no key and does not extend the TTL", async () => {
-      const p: Policy = { algorithm: "fixed-window", limit: 1, windowMs: 2000 };
+    it("a denied request does not extend the TTL", async () => {
+      // Sliding log is not wall-clock aligned, so no window boundary can fall inside the test.
+      const p: Policy = { algorithm: "sliding-log", limit: 1, windowMs: 5000 };
       const k = key();
-      const redisKey = `${prefix}fixed-window:${k}`;
+      const redisKey = `${prefix}sliding-log:${k}`;
       await store.consume(k, p, 1);
       const before = await redis.pttl(redisKey);
       await sleep(50);
@@ -160,30 +169,39 @@ describeRedis("RedisStore", (url) => {
 
   describe("clock skew", () => {
     it("ignores the client clock: +1h on Date.now changes nothing", async () => {
-      const real = Date.now.bind(Date);
+      const windowMs = 600_000;
       const policies: Policy[] = [
-        { algorithm: "fixed-window", limit: 3, windowMs: 60_000 },
-        { algorithm: "sliding-log", limit: 3, windowMs: 60_000 },
-        { algorithm: "sliding-window", limit: 3, windowMs: 60_000 },
-        { algorithm: "gcra", limit: 3, windowMs: 60_000, burst: 3 },
+        { algorithm: "fixed-window", limit: 3, windowMs },
+        { algorithm: "sliding-log", limit: 3, windowMs },
+        { algorithm: "sliding-window", limit: 3, windowMs },
+        { algorithm: "gcra", limit: 3, windowMs, burst: 3 },
       ];
       const original = Date.now;
-      Date.now = () => real() + HOUR;
-      try {
-        for (const p of policies) {
+      const real = original.bind(Date);
+      for (const p of policies) {
+        // Retry on a fresh key if a wall-clock window boundary passes while the sequence runs.
+        let verified = false;
+        for (let attempt = 0; attempt < 3 && !verified; attempt++) {
           const k = key();
+          const before = Math.floor((await redisNow()) / windowMs);
           const out: LimitResult[] = [];
-          for (let i = 0; i < 5; i++) out.push(await store.consume(k, p, 1));
+          Date.now = () => real() + HOUR;
+          try {
+            for (let i = 0; i < 5; i++) out.push(await store.consume(k, p, 1));
+          } finally {
+            Date.now = original;
+          }
+          if (Math.floor((await redisNow()) / windowMs) !== before) continue;
           expect(out.map((r) => r.allowed)).toEqual([true, true, true, false, false]);
           expect(out[3]?.retryAfterMs).toBeGreaterThan(0);
-          expect(out[3]?.retryAfterMs).toBeLessThanOrEqual(120_000);
-          expect(out[3]?.resetMs).toBeLessThanOrEqual(120_000);
+          expect(out[3]?.retryAfterMs).toBeLessThanOrEqual(2 * windowMs);
+          expect(out[3]?.resetMs).toBeLessThanOrEqual(2 * windowMs);
           const ttl = await redis.pttl(`${prefix}${p.algorithm}:${k}`);
           expect(ttl).toBeGreaterThan(0);
-          expect(ttl).toBeLessThanOrEqual(120_000);
+          expect(ttl).toBeLessThanOrEqual(2 * windowMs);
+          verified = true;
         }
-      } finally {
-        Date.now = original;
+        expect(verified, `${p.algorithm}: a window boundary kept passing`).toBe(true);
       }
     });
   });

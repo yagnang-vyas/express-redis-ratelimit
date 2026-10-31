@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
@@ -5,6 +6,9 @@ import { describe, expect, it } from "vitest";
 // unset and RedisStore otherwise; either way a fresh process starts with a full budget, except
 // that Redis keeps state between runs, so these tests only assert on behaviour that holds for a
 // key the tests choose themselves.
+// Redis (when REDIS_URL is set) keeps state between runs, so every test uses an unseen key.
+const randomIp = (): string => `198.51.${randomInt(256)}.${randomInt(1, 255)}`;
+
 describe("examples", () => {
   it("basic: serves requests and sends draft headers", async () => {
     const { app } = await import("../../examples/basic.js");
@@ -18,7 +22,7 @@ describe("examples", () => {
     const health = await request(app).get("/healthz");
     expect(health.status).toBe(200);
     expect(health.headers["x-ratelimit-limit"]).toBeUndefined();
-    const user = `example-user-${Date.now()}`;
+    const user = `example-user-${randomInt(1e9)}`;
     const res = await request(app).get("/me").set("x-user-id", user);
     expect(res.body).toEqual({ user });
     expect(res.headers["x-ratelimit-limit"]).toBe("60");
@@ -30,7 +34,7 @@ describe("examples", () => {
     const cheap = await request(app)
       .get("/items")
       .set("X-Forwarded-For", `192.0.2.${Date.now() % 250}`);
-    const ip = `198.51.100.${Date.now() % 250}`;
+    const ip = randomIp();
     const search = await request(app).get("/search").set("X-Forwarded-For", ip);
     const after = await request(app).get("/items").set("X-Forwarded-For", ip);
     expect(cheap.status).toBe(200);
