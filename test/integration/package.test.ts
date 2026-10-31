@@ -16,6 +16,7 @@ describe("built package", () => {
     "StoreError",
     "StoreTimeoutError",
     "ValidationError",
+    "rateLimit",
   ];
 
   it("loads via require()", () => {
