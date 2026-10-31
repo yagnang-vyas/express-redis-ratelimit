@@ -15,7 +15,7 @@ describe("built package", () => {
     }
   }, 120_000);
 
-  const expected = ["StoreError", "StoreTimeoutError", "ValidationError"];
+  const expected = ["MemoryStore", "StoreError", "StoreTimeoutError", "ValidationError"];
 
   it("loads via require()", () => {
     const out = run([
