@@ -46,6 +46,12 @@ const policies: Policy[] = [
   { algorithm: "gcra", limit: 7, windowMs: 600_000, burst: 3 },
   { algorithm: "gcra", limit: 13, windowMs: 997_003 },
   { algorithm: "gcra", limit: 100_000, windowMs: 3_600_000, burst: 50 },
+  // Largest supported magnitudes (limit * windowMs close to 2^50): every intermediate product
+  // must stay an exactly representable integer in a Lua double.
+  { algorithm: "gcra", limit: 1_000_000, windowMs: 1_000_000_000, burst: 500_000 },
+  { algorithm: "sliding-window", limit: 1_000_000, windowMs: 1_000_000_000 },
+  { algorithm: "fixed-window", limit: 2 ** 24, windowMs: 2 ** 26 },
+  { algorithm: "gcra", limit: 1, windowMs: 2 ** 50 },
 ];
 
 describeRedis("Lua scripts vs JavaScript algorithms (controlled clock)", (url) => {

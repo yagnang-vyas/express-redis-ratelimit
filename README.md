@@ -62,7 +62,7 @@ npm pack            # creates express-redis-ratelimit-0.1.0.tgz
 npm install /path/to/express-redis-ratelimit-0.1.0.tgz ioredis express
 ```
 
-Requirements: Node.js 22 or newer, Express 5, ioredis 6, and Redis 5 or newer for `RedisStore` (developed against 7.0, CI runs 7.4).
+Requirements: Node.js 22 or newer, Express 5, ioredis 6, and Redis 5 or newer for `RedisStore` (developed against 7.0, CI runs 7.4). TypeScript users also need `@types/express`, because the middleware's types refer to Express's `Request` and `Response`.
 
 ## Quick start
 
