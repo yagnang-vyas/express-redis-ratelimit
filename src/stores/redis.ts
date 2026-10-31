@@ -1,8 +1,10 @@
 import type { Cluster, Redis } from "ioredis";
-import fixedWindowScript from "../lua/fixed_window.lua";
-import gcraScript from "../lua/gcra.lua";
-import slidingLogScript from "../lua/sliding_log.lua";
-import slidingWindowScript from "../lua/sliding_window.lua";
+import {
+  fixedWindowScript,
+  gcraScript,
+  slidingLogScript,
+  slidingWindowScript,
+} from "../lua/scripts.js";
 import { StoreError } from "../errors.js";
 import type { Algorithm, LimitResult, Policy, Store } from "../types.js";
 import { assertValidCost, assertValidKey, resolvePolicy } from "../validate.js";

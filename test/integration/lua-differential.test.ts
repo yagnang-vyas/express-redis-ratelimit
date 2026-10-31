@@ -3,10 +3,12 @@ import { beforeAll, expect, it } from "vitest";
 import { evaluate, type AlgorithmState } from "../../src/algorithms/index.js";
 import type { Policy } from "../../src/index.js";
 import { resolvePolicy } from "../../src/validate.js";
-import fixedWindow from "../../src/lua/fixed_window.lua";
-import gcra from "../../src/lua/gcra.lua";
-import slidingLog from "../../src/lua/sliding_log.lua";
-import slidingWindow from "../../src/lua/sliding_window.lua";
+import {
+  fixedWindowScript as fixedWindow,
+  gcraScript as gcra,
+  slidingLogScript as slidingLog,
+  slidingWindowScript as slidingWindow,
+} from "../../src/lua/scripts.js";
 import { cleanupAfterAll, connect, describeRedis, newPrefix } from "../helpers/redis.js";
 
 // The production scripts read time from Redis. To compare them with the JavaScript algorithms

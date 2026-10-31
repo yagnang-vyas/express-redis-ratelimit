@@ -33,7 +33,8 @@ failure instead.
 
 ```
 src/algorithms/   pure math shared by MemoryStore and documented in SPEC.md
-src/lua/          the same algorithms as atomic Redis scripts
+src/lua/          the same algorithms as atomic Redis scripts (edit the .lua files, then
+                  `npm run gen:lua`; scripts.ts is generated and checked in CI)
 src/stores/       MemoryStore, RedisStore
 src/middleware.ts Express adapter; headers.ts and keys.ts support it
 test/unit         MemoryStore with a fake clock
