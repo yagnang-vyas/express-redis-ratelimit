@@ -1,5 +1,5 @@
 {
-  "name": "express-redis-ratelimit",
+  "name": "@yagnang-vyas/express-redis-ratelimit",
   "version": "0.1.0",
   "description": "Distributed rate limiting for Node.js and Express: four algorithms, atomic Redis Lua scripts, and an in-memory store.",
   "license": "MIT",

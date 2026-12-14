@@ -9,7 +9,7 @@ import { cleanupAfterAll, connect, describeRedis, newPrefix } from "../helpers/r
 // package: the closest local stand-in for several application instances behind a load balancer.
 const CHILD = `
 import { Redis } from "ioredis";
-import { RedisStore } from "express-redis-ratelimit";
+import { RedisStore } from "@yagnang-vyas/express-redis-ratelimit";
 const { url, prefix, key, policy, requests } = JSON.parse(process.argv[1]);
 const redis = new Redis(url);
 const store = new RedisStore(redis, { prefix });

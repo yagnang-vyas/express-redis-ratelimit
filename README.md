@@ -51,7 +51,7 @@ A second, quieter bug: using each application server's clock for window math mea
 ## Install
 
 ```sh
-npm install express-redis-ratelimit ioredis express
+npm install @yagnang-vyas/express-redis-ratelimit ioredis express
 ```
 
 To build it from source instead, clone the repository:
@@ -70,7 +70,7 @@ Requirements: Node.js 22 or newer, Express 5, ioredis 6, and Redis 5 or newer fo
 ```ts
 import express from "express";
 import { Redis } from "ioredis";
-import { rateLimit, RedisStore } from "express-redis-ratelimit";
+import { rateLimit, RedisStore } from "@yagnang-vyas/express-redis-ratelimit";
 
 const redis = new Redis(process.env.REDIS_URL!, { maxRetriesPerRequest: 1 });
 const app = express();
@@ -91,7 +91,7 @@ app.listen(3000);
 For a single process (or tests), swap the store:
 
 ```ts
-import { MemoryStore } from "express-redis-ratelimit";
+import { MemoryStore } from "@yagnang-vyas/express-redis-ratelimit";
 rateLimit({
   store: new MemoryStore(),
   policy: { algorithm: "fixed-window", limit: 5, windowMs: 1000 },

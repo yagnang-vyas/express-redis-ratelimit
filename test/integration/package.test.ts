@@ -22,7 +22,7 @@ describe("built package", () => {
   it("loads via require()", () => {
     const out = run([
       "-e",
-      "const m=require('express-redis-ratelimit');console.log(Object.keys(m).sort().join(','))",
+      "const m=require('@yagnang-vyas/express-redis-ratelimit');console.log(Object.keys(m).sort().join(','))",
     ]);
     for (const name of expected) expect(out.split(",")).toContain(name);
   });
@@ -31,7 +31,7 @@ describe("built package", () => {
     const out = run([
       "--input-type=module",
       "-e",
-      "import * as m from 'express-redis-ratelimit';console.log(Object.keys(m).sort().join(','))",
+      "import * as m from '@yagnang-vyas/express-redis-ratelimit';console.log(Object.keys(m).sort().join(','))",
     ]);
     for (const name of expected) expect(out.split(",")).toContain(name);
   });
